@@ -111,7 +111,7 @@ fn a_star_search() {
 fn ida_star_search() {
     fn search(mut level: Level, strategy: Strategy) -> Actions {
         let solver = Solver::new(level.map().clone(), strategy);
-        let solution = solver.search(Algorithm::IDAStar).unwrap();
+        let solution = solver.search(Algorithm::IdaStar).unwrap();
 
         let directions = solution.iter().map(Action::direction);
         level.execute_batch(directions).unwrap();
@@ -318,7 +318,7 @@ fn unsolvable_initial_state() {
 
     for level in [dead_box, sealed_region] {
         let map = Map::from_str(level).unwrap();
-        for algorithm in [Algorithm::AStar, Algorithm::IDAStar, Algorithm::Bfs] {
+        for algorithm in [Algorithm::AStar, Algorithm::IdaStar, Algorithm::Bfs] {
             let solver = Solver::new(map.clone(), Strategy::Quick);
             assert_eq!(solver.search(algorithm), Err(SearchError::NoSolution),);
         }

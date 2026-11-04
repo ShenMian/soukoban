@@ -40,7 +40,7 @@ pub enum Algorithm {
     /// A* search. Fast, extremely high memory footprint.
     AStar,
     /// IDA* search. Slower, extremely low memory footprint.
-    IDAStar,
+    IdaStar,
     /// Breadth-first search. Slow, extremely high memory footprint.
     Bfs,
 }
@@ -88,7 +88,7 @@ impl Solver {
         self.stop_flag.store(false, Ordering::Relaxed);
         match algorithm {
             Algorithm::AStar => search::a_star_search(&self.ctx, &self.stop_flag, observer),
-            Algorithm::IDAStar => search::ida_star_search(&self.ctx, &self.stop_flag, observer),
+            Algorithm::IdaStar => search::ida_star_search(&self.ctx, &self.stop_flag, observer),
             Algorithm::Bfs => search::bfs_search(&self.ctx, &self.stop_flag, observer),
         }
     }

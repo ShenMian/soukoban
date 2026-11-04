@@ -24,11 +24,11 @@ fn a_star_search(c: &mut Criterion) {
 fn ida_star_search(c: &mut Criterion) {
     let level = load_level_from_file("assets/Benchmark_3.xsb", 1);
     for strategy in [Strategy::Quick, Strategy::PushOptimal] {
-        bench_search(c, Algorithm::IDAStar, &level, strategy);
+        bench_search(c, Algorithm::IdaStar, &level, strategy);
     }
 
     let level = load_level_from_file("assets/BoxWorld_100.xsb", 3);
-    bench_search(c, Algorithm::IDAStar, &level, Strategy::Quick);
+    bench_search(c, Algorithm::IdaStar, &level, Strategy::Quick);
 }
 
 fn bfs_search(c: &mut Criterion) {
