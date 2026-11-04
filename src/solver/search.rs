@@ -30,7 +30,6 @@ pub fn a_star_search<O: Observer>(
     }
     costs.insert(state.canonicalized_hash(ctx), 0);
     let root = Node::new(state, 0, 0, ctx);
-    observer.on_search_start(&root);
     queue.push(root);
 
     while let Some(node) = queue.pop() {
@@ -82,8 +81,6 @@ pub fn ida_star_search<O: Observer>(
         return Err(SearchError::NoSolution);
     }
     let node = Node::new(state.clone(), 0, 0, ctx);
-
-    observer.on_search_start(&node);
 
     let mut path = vec![state];
     let mut visited = FxHashSet::default();
@@ -207,7 +204,6 @@ pub fn bfs_search<O: Observer>(
     visited.insert(state.canonicalized_hash(ctx));
 
     let root = Node::new(state, 0, 0, ctx);
-    observer.on_search_start(&root);
     queue.push_back(root);
 
     while let Some(node) = queue.pop_front() {

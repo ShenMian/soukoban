@@ -35,18 +35,11 @@ impl Observer for BestHeuristic {
 
 #[derive(Default, Debug, Eq, PartialEq)]
 struct EventLog {
-    started: u64,
-    root_heuristic: i32,
     expanded: u64,
     generated: u64,
 }
 
 impl Observer for EventLog {
-    fn on_search_start(&mut self, root: &Node) {
-        self.started += 1;
-        self.root_heuristic = root.heuristic();
-    }
-
     fn on_node_expanded(&mut self, _node: &Node) {
         self.expanded += 1;
     }
@@ -109,7 +102,6 @@ fn observer_by_mut_reference_forwards() {
         .unwrap();
 
     assert_eq!(forwarded, direct);
-    assert_eq!(direct.started, 1);
     assert!(direct.expanded > 0);
     assert!(direct.generated >= direct.expanded);
 }
