@@ -1,4 +1,3 @@
-use soukoban::prelude::{Actions, SearchError};
 use soukoban::solver::*;
 
 mod utils;
@@ -40,8 +39,6 @@ struct EventLog {
     root_heuristic: i32,
     expanded: u64,
     generated: u64,
-    finished: u64,
-    solution_len: Option<usize>,
 }
 
 impl Observer for EventLog {
@@ -56,11 +53,6 @@ impl Observer for EventLog {
 
     fn on_successor(&mut self, _parent: &Node, _child: &Node) {
         self.generated += 1;
-    }
-
-    fn on_search_end(&mut self, result: &Result<Actions, SearchError>) {
-        self.finished += 1;
-        self.solution_len = result.as_ref().ok().map(|actions| actions.len());
     }
 }
 
@@ -102,48 +94,11 @@ fn observers_compose_via_tuple() {
 }
 
 #[test]
-fn on_search_end_receives_result() {
-    struct Recorder {
-        solved: Option<bool>,
-        action_len: Option<usize>,
-        error: Option<SearchError>,
-    }
-    impl Observer for Recorder {
-        fn on_search_end(&mut self, result: &Result<Actions, SearchError>) {
-            match result {
-                Ok(actions) => {
-                    self.solved = Some(true);
-                    self.action_len = Some(actions.len());
-                }
-                Err(error) => {
-                    self.solved = Some(false);
-                    self.error = Some(error.clone());
-                }
-            }
-        }
-    }
-
-    let level = load_level_from_file("assets/BoxWorld_100.xsb", 1);
-    let solver = Solver::new(level.map().clone(), Strategy::Quick);
-    let mut recorder = Recorder {
-        solved: None,
-        action_len: None,
-        error: None,
-    };
-    let solution = solver
-        .search_with_observer(Algorithm::AStar, &mut recorder)
-        .unwrap();
-    assert_eq!(recorder.solved, Some(true));
-    assert_eq!(recorder.action_len, Some(solution.len()));
-    assert_eq!(recorder.error, None);
-}
-
-#[test]
 fn observer_by_mut_reference_forwards() {
     let level = load_level_from_file("assets/BoxWorld_100.xsb", 1);
     let solver = Solver::new(level.map().clone(), Strategy::Quick);
     let mut direct = EventLog::default();
-    let solution = solver
+    solver
         .search_with_observer(Algorithm::AStar, &mut direct)
         .unwrap();
 
@@ -155,8 +110,6 @@ fn observer_by_mut_reference_forwards() {
 
     assert_eq!(forwarded, direct);
     assert_eq!(direct.started, 1);
-    assert_eq!(direct.finished, 1);
-    assert_eq!(direct.solution_len, Some(solution.len()));
     assert!(direct.expanded > 0);
     assert!(direct.generated >= direct.expanded);
 }

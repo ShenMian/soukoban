@@ -26,7 +26,6 @@ pub fn a_star_search<O: Observer>(
 
     let state: State = ctx.map().clone().into();
     if state.is_deadlocked(ctx) {
-        observer.on_search_end(&Err(SearchError::NoSolution));
         return Err(SearchError::NoSolution);
     }
     costs.insert(state.canonicalized_hash(ctx), 0);
@@ -36,19 +35,16 @@ pub fn a_star_search<O: Observer>(
 
     while let Some(node) = queue.pop() {
         if stop_flag.load(Ordering::Relaxed) {
-            observer.on_search_end(&Err(SearchError::Interrupted));
             return Err(SearchError::Interrupted);
         }
 
         observer.on_node_expanded(&node);
 
         if node.is_solved() {
-            let result = Ok(construct_actions(
+            return Ok(construct_actions(
                 ctx,
                 &construct_path(node.state, &came_from),
             ));
-            observer.on_search_end(&result);
-            return result;
         }
 
         for successor in node.successors(ctx) {
@@ -62,7 +58,6 @@ pub fn a_star_search<O: Observer>(
             }
         }
     }
-    observer.on_search_end(&Err(SearchError::NoSolution));
     Err(SearchError::NoSolution)
 }
 
@@ -84,7 +79,6 @@ pub fn ida_star_search<O: Observer>(
 ) -> Result<Actions, SearchError> {
     let state: State = ctx.map().clone().into();
     if state.is_deadlocked(ctx) {
-        observer.on_search_end(&Err(SearchError::NoSolution));
         return Err(SearchError::NoSolution);
     }
     let node = Node::new(state.clone(), 0, 0, ctx);
@@ -106,17 +100,13 @@ pub fn ida_star_search<O: Observer>(
             observer,
         ) {
             Ok(_state) => {
-                let result = Ok(construct_actions(ctx, &path));
-                observer.on_search_end(&result);
-                return result;
+                return Ok(construct_actions(ctx, &path));
             }
             Err(bound) => match bound {
                 SearchResult::Interrupted => {
-                    observer.on_search_end(&Err(SearchError::Interrupted));
                     return Err(SearchError::Interrupted);
                 }
                 SearchResult::Exhausted => {
-                    observer.on_search_end(&Err(SearchError::NoSolution));
                     return Err(SearchError::NoSolution);
                 }
                 SearchResult::Exceeded(new_threshold) => {
@@ -212,7 +202,6 @@ pub fn bfs_search<O: Observer>(
 
     let state: State = ctx.map().clone().into();
     if state.is_deadlocked(ctx) {
-        observer.on_search_end(&Err(SearchError::NoSolution));
         return Err(SearchError::NoSolution);
     }
     visited.insert(state.canonicalized_hash(ctx));
@@ -223,19 +212,16 @@ pub fn bfs_search<O: Observer>(
 
     while let Some(node) = queue.pop_front() {
         if stop_flag.load(Ordering::Relaxed) {
-            observer.on_search_end(&Err(SearchError::Interrupted));
             return Err(SearchError::Interrupted);
         }
 
         observer.on_node_expanded(&node);
 
         if node.is_solved() {
-            let result = Ok(construct_actions(
+            return Ok(construct_actions(
                 ctx,
                 &construct_path(node.state, &came_from),
             ));
-            observer.on_search_end(&result);
-            return result;
         }
 
         for successor in node.successors(ctx) {
@@ -248,7 +234,6 @@ pub fn bfs_search<O: Observer>(
         }
     }
 
-    observer.on_search_end(&Err(SearchError::NoSolution));
     Err(SearchError::NoSolution)
 }
 
