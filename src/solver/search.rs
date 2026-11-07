@@ -25,10 +25,10 @@ pub fn a_star_search<O: Observer>(
     let mut came_from = FxHashMap::default();
 
     let state: State = ctx.map().clone().into();
-    if state.is_deadlocked(ctx) {
+    if ctx.is_deadlocked(&state) {
         return Err(SearchError::NoSolution);
     }
-    costs.insert(state.canonicalized_hash(ctx), 0);
+    costs.insert(ctx.canonicalized_hash(&state), 0);
     let root = Node::new(state, 0, 0, ctx);
     queue.push(root);
 
@@ -48,7 +48,7 @@ pub fn a_star_search<O: Observer>(
 
         for successor in node.successors(ctx) {
             observer.on_successor(&node, &successor);
-            let hash = successor.state.canonicalized_hash(ctx);
+            let hash = ctx.canonicalized_hash(&successor.state);
             let current_cost = costs.entry(hash).or_insert(i32::MAX);
             if successor.cost() < *current_cost {
                 *current_cost = successor.cost();
@@ -77,14 +77,14 @@ pub fn ida_star_search<O: Observer>(
     observer: &mut O,
 ) -> Result<Actions, SearchError> {
     let state: State = ctx.map().clone().into();
-    if state.is_deadlocked(ctx) {
+    if ctx.is_deadlocked(&state) {
         return Err(SearchError::NoSolution);
     }
     let node = Node::new(state.clone(), 0, 0, ctx);
 
     let mut path = vec![state];
     let mut visited = FxHashSet::default();
-    visited.insert(node.state.canonicalized_hash(ctx));
+    visited.insert(ctx.canonicalized_hash(&node.state));
     let mut threshold = node.heuristic();
     loop {
         match ida_star_depth_search(
@@ -145,7 +145,7 @@ fn ida_star_depth_search<O: Observer>(
     let mut min_threshold = i32::MAX;
     for successor in node.successors(ctx) {
         observer.on_successor(node, &successor);
-        let hash = successor.state.canonicalized_hash(ctx);
+        let hash = ctx.canonicalized_hash(&successor.state);
 
         // Skips if this state is already in the current search path
         if visited.contains(&hash) {
@@ -198,10 +198,10 @@ pub fn bfs_search<O: Observer>(
     let mut visited = FxHashSet::default();
 
     let state: State = ctx.map().clone().into();
-    if state.is_deadlocked(ctx) {
+    if ctx.is_deadlocked(&state) {
         return Err(SearchError::NoSolution);
     }
-    visited.insert(state.canonicalized_hash(ctx));
+    visited.insert(ctx.canonicalized_hash(&state));
 
     let root = Node::new(state, 0, 0, ctx);
     queue.push_back(root);
@@ -222,7 +222,7 @@ pub fn bfs_search<O: Observer>(
 
         for successor in node.successors(ctx) {
             observer.on_successor(&node, &successor);
-            let hash = successor.state.canonicalized_hash(ctx);
+            let hash = ctx.canonicalized_hash(&successor.state);
             if visited.insert(hash) {
                 came_from.insert(successor.state.clone(), node.state.clone());
                 queue.push_back(successor);

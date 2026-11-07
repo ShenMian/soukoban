@@ -5,20 +5,17 @@ mod node;
 mod observer;
 mod search;
 
-pub(crate) mod state;
-
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
 
-use crate::{Actions, Map, SearchError};
+use super::{Actions, Map, SearchError, State};
 
 pub(crate) use context::Context;
 
 pub use node::Node;
 pub use observer::Observer;
-pub use state::State;
 
 /// The strategy to use when searching for a solution.
 #[derive(Clone, Copy, Eq, PartialEq, Debug, Default)]

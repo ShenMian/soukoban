@@ -12,8 +12,8 @@ use rustc_hash::{FxBuildHasher, FxHasher};
 
 use crate::{
     Actions, FxHashMap, FxHashSet, Level, action::Action, deadlock::*, direction::Direction,
-    error::ParseMapError, path_finding::*, point::Point, run_length::rle_decode,
-    solver::state::State, tiles::Tiles,
+    error::ParseMapError, path_finding::*, point::Point, run_length::rle_decode, state::State,
+    tiles::Tiles,
 };
 
 /// A grid-based map.

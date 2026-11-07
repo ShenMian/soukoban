@@ -8,9 +8,10 @@ use crate::{
     direction::{DirectedPosition, Direction},
     path_finding::compute_reachable_distances,
     point::Point,
+    state::State,
 };
 
-use super::{Strategy, context::Context, state::State};
+use super::{Strategy, context::Context};
 
 /// A node in the search tree.
 #[derive(Clone, Eq, Debug)]
@@ -32,7 +33,7 @@ impl Node {
     #[must_use]
     pub fn new(state: State, pushes: i32, moves: i32, ctx: &Context) -> Self {
         Self {
-            heuristic: state.lower_bound(ctx),
+            heuristic: ctx.lower_bound(&state),
             state,
             pushes,
             moves,

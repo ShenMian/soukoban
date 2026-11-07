@@ -1,11 +1,17 @@
 //! Pre-computed data and configuration for search algorithms.
 
-use std::collections::VecDeque;
+use std::{
+    collections::VecDeque,
+    hash::{Hash, Hasher},
+};
+
+use rustc_hash::FxHasher;
 
 use crate::{
-    FxHashMap, FxHashSet, Map, Tiles,
+    FxHashMap, FxHashSet, Map, State, Tiles,
     bcc_graph::BccGraph,
     direction::{DirectedPosition, Direction},
+    path_finding::{compute_area_anchor, compute_reachable_area},
     point::Point,
 };
 
@@ -73,6 +79,43 @@ impl Context {
     #[must_use]
     pub fn is_dead_position(&self, position: Point) -> bool {
         !self.min_costs.contains_key(&position)
+    }
+
+    /// Returns the lower bound on the minimum remaining cost of `state`.
+    pub(crate) fn lower_bound(&self, state: &State) -> i32 {
+        state
+            .box_positions
+            .iter()
+            .map(|position| self.min_costs[position])
+            .sum()
+    }
+
+    /// Returns `true` if `state` is deadlocked.
+    pub(crate) fn is_deadlocked(&self, state: &State) -> bool {
+        state
+            .box_positions
+            .iter()
+            .any(|position| self.is_dead_position(*position))
+    }
+
+    /// Returns the hash of `state` under the current search strategy.
+    pub(crate) fn canonicalized_hash(&self, state: &State) -> u64 {
+        let mut hasher = FxHasher::default();
+        match self.strategy {
+            Strategy::Quick | Strategy::PushOptimal => {
+                let mut canonicalized_state = state.clone();
+                let player_reachable_area =
+                    compute_reachable_area(canonicalized_state.player_position, |position| {
+                        !(self.map[position].intersects(Tiles::Wall)
+                            || canonicalized_state.box_positions.contains(&position))
+                    });
+                canonicalized_state.player_position =
+                    compute_area_anchor(&player_reachable_area).unwrap();
+                canonicalized_state.hash(&mut hasher);
+            }
+            Strategy::MoveOptimal => state.hash(&mut hasher),
+        }
+        hasher.finish()
     }
 
     /// Computes and returns the minimum number of pushes to push the box to

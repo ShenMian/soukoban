@@ -12,6 +12,7 @@ pub mod path_finding;
 pub mod point;
 pub mod run_length;
 pub mod solver;
+pub mod state;
 pub mod tiles;
 
 mod bcc_graph;
@@ -21,6 +22,7 @@ use actions::*;
 use error::*;
 use level::*;
 use map::*;
+use state::*;
 use tiles::*;
 
 pub use rustc_hash::{FxHashMap, FxHashSet};
@@ -34,6 +36,7 @@ pub mod prelude {
     pub use crate::level::*;
     pub use crate::map::*;
     pub use crate::point::*;
+    pub use crate::state::*;
     pub use crate::tiles::*;
     pub use crate::{FxHashMap, FxHashSet};
 }
