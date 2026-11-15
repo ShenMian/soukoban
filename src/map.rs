@@ -18,17 +18,13 @@ use crate::{
 
 /// A grid-based map.
 ///
-/// Map is used to store the map data of the Sokoban level, which is saved in a
-/// bit array and can be accessed through two-dimensional coordinates. The
-/// positions of the player and the boxes are stored in other data structures to
-/// speed up query operations.
+/// Map is used to store the map data of the Sokoban level.
 #[derive(Clone, Eq, Debug)]
 pub struct Map {
     data: Vec<Tiles>,
     dimensions: Point,
 
-    player_position: Point,
-    box_positions: FxHashSet<Point>,
+    state: State,
     goal_positions: FxHashSet<Point>,
 }
 
@@ -86,8 +82,8 @@ impl Map {
         }
         instance.add_walls_around_floors();
 
-        instance.player_position = player_position;
-        instance.box_positions = box_positions;
+        instance.state.player_position = player_position;
+        instance.state.box_positions = box_positions;
         instance.goal_positions = goal_positions;
 
         // Verify the solution
@@ -114,8 +110,10 @@ impl Map {
         Self {
             data: vec![Tiles::empty(); (dimensions.x * dimensions.y) as usize],
             dimensions,
-            player_position: Point::ZERO,
-            box_positions: FxHashSet::default(),
+            state: State {
+                player_position: Point::ZERO,
+                box_positions: FxHashSet::default(),
+            },
             goal_positions: FxHashSet::default(),
         }
     }
@@ -129,20 +127,21 @@ impl Map {
     /// Returns the position of the player.
     #[must_use]
     pub fn player_position(&self) -> Point {
-        self.player_position
+        self.state.player_position
     }
 
     /// Sets the position of the player.
     pub fn set_player_position(&mut self, position: Point) {
-        self.index_mut(self.player_position).remove(Tiles::Player);
+        self.index_mut(self.state.player_position)
+            .remove(Tiles::Player);
         self[position].insert(Tiles::Player);
-        self.player_position = position;
+        self.state.player_position = position;
     }
 
     /// Returns a reference to the positions of the boxes.
     #[must_use]
     pub fn box_positions(&self) -> &FxHashSet<Point> {
-        &self.box_positions
+        &self.state.box_positions
     }
 
     /// Returns a reference to the positions of the goals.
@@ -165,7 +164,7 @@ impl Map {
     /// Returns `true` if the map is solved.
     #[must_use]
     pub fn is_solved(&self) -> bool {
-        self.box_positions == self.goal_positions
+        self.state.box_positions == self.goal_positions
     }
 
     /// Canonicalizes the map.
@@ -265,8 +264,9 @@ impl Map {
         self.data = clamped_map.data;
         self.dimensions = clamped_map.dimensions;
 
-        self.player_position -= offset;
-        self.box_positions = self
+        self.state.player_position -= offset;
+        self.state.box_positions = self
+            .state
             .box_positions
             .iter()
             .copied()
@@ -396,7 +396,7 @@ impl Map {
     /// Panics if there is already a box at the given position.
     fn add_box_position(&mut self, position: Point) {
         self[position].insert(Tiles::Box);
-        let inserted = self.box_positions.insert(position);
+        let inserted = self.state.box_positions.insert(position);
         assert!(inserted, "box position already exists");
     }
 
@@ -407,7 +407,7 @@ impl Map {
     /// Panics if there is no box at the given position.
     fn remove_box_position(&mut self, position: Point) {
         self[position].remove(Tiles::Box);
-        let removed = self.box_positions.remove(&position);
+        let removed = self.state.box_positions.remove(&position);
         assert!(removed, "box position does not exist");
     }
 
@@ -459,6 +459,7 @@ impl Map {
     /// Removes unreachable boxes and goals.
     fn remove_unreachable_boxes(&mut self) {
         for position in self
+            .state
             .box_positions
             .iter()
             .filter(|position| !self[**position].intersects(Tiles::Floor))
@@ -506,7 +507,9 @@ impl Map {
     /// identically whenever the same area is reachable.
     fn canonicalize_player(&mut self) {
         let player_reachable_area =
-            compute_reachable_area(self.player_position, |position| self.is_walkable(position));
+            compute_reachable_area(self.state.player_position, |position| {
+                self.is_walkable(position)
+            });
         self.set_player_position(compute_area_anchor(&player_reachable_area).unwrap());
     }
 
@@ -524,8 +527,8 @@ impl Map {
         }
         self.data = transformed_map.data;
         self.dimensions = transformed_map.dimensions;
-        self.player_position = f(self.player_position);
-        self.box_positions = self.box_positions.iter().copied().map(f).collect();
+        self.state.player_position = f(self.state.player_position);
+        self.state.box_positions = self.state.box_positions.iter().copied().map(f).collect();
         self.goal_positions = self.goal_positions.iter().copied().map(f).collect();
     }
 
@@ -617,7 +620,7 @@ impl FromStr for Map {
                     ' ' | '-' | '_' => Tiles::empty(),
                     '#' => Tiles::Wall,
                     '$' => {
-                        instance.box_positions.insert(position);
+                        instance.state.box_positions.insert(position);
                         Tiles::Box
                     }
                     '.' => {
@@ -632,7 +635,7 @@ impl FromStr for Map {
                         Tiles::Player
                     }
                     '*' => {
-                        instance.box_positions.insert(position);
+                        instance.state.box_positions.insert(position);
                         instance.goal_positions.insert(position);
                         Tiles::Box | Tiles::Goal
                     }
@@ -656,15 +659,15 @@ impl FromStr for Map {
                 };
             }
         }
-        if instance.box_positions.len() != instance.goal_positions.len() {
+        if instance.state.box_positions.len() != instance.goal_positions.len() {
             return Err(ParseMapError::BoxGoalMismatch);
         }
-        if instance.box_positions.is_empty() {
+        if instance.state.box_positions.is_empty() {
             return Err(ParseMapError::MissingBoxOrGoal);
         }
-        instance.player_position = player_position.ok_or(ParseMapError::MissingPlayer)?;
+        instance.state.player_position = player_position.ok_or(ParseMapError::MissingPlayer)?;
 
-        instance.flood_fill(instance.player_position, Tiles::Floor, Tiles::Wall);
+        instance.flood_fill(instance.state.player_position, Tiles::Floor, Tiles::Wall);
 
         Ok(instance)
     }
@@ -711,10 +714,7 @@ impl fmt::Display for Map {
 
 impl From<Map> for State {
     fn from(map: Map) -> Self {
-        Self {
-            player_position: map.player_position,
-            box_positions: map.box_positions,
-        }
+        map.state
     }
 }
 
