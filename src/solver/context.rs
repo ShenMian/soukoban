@@ -11,7 +11,6 @@ use crate::{
     FxHashMap, FxHashSet, Map, State, Tiles,
     bcc_graph::BccGraph,
     direction::{DirectedPosition, Direction},
-    path_finding::{compute_area_anchor, compute_reachable_area},
     point::Point,
 };
 
@@ -103,23 +102,16 @@ impl Context {
     /// The player's exact position is ignored under [`Strategy::Quick`] and
     /// [`Strategy::PushOptimal`], where moving the player is free.
     pub(crate) fn hash(&self, state: &State) -> u64 {
+        let mut hasher = FxHasher::default();
         match self.strategy {
-            Strategy::Quick | Strategy::PushOptimal => self.canonicalized_hash(state),
-            Strategy::MoveOptimal => hash_state(state),
+            Strategy::Quick | Strategy::PushOptimal => {
+                let mut canonicalized_state = state.clone();
+                canonicalized_state.canonicalize(&self.map);
+                canonicalized_state.hash(&mut hasher);
+            }
+            Strategy::MoveOptimal => state.hash(&mut hasher),
         }
-    }
-
-    /// Returns the hash of `state` after moving the player to the anchor of
-    /// its reachable area.
-    fn canonicalized_hash(&self, state: &State) -> u64 {
-        let mut canonicalized_state = state.clone();
-        let player_reachable_area =
-            compute_reachable_area(canonicalized_state.player_position, |position| {
-                !(self.map[position].intersects(Tiles::Wall)
-                    || canonicalized_state.box_positions.contains(&position))
-            });
-        canonicalized_state.player_position = compute_area_anchor(&player_reachable_area).unwrap();
-        hash_state(&canonicalized_state)
+        hasher.finish()
     }
 
     /// Computes and returns the minimum number of pushes to push the box to
@@ -240,11 +232,4 @@ impl Context {
         }
         tunnels
     }
-}
-
-/// Returns the hash of `state`.
-fn hash_state(state: &State) -> u64 {
-    let mut hasher = FxHasher::default();
-    state.hash(&mut hasher);
-    hasher.finish()
 }
