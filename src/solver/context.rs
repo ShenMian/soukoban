@@ -98,24 +98,28 @@ impl Context {
             .any(|position| self.is_dead_position(*position))
     }
 
-    /// Returns the hash of `state` under the current search strategy.
-    pub(crate) fn canonicalized_hash(&self, state: &State) -> u64 {
-        let mut hasher = FxHasher::default();
+    /// Returns the hash of `state` used to identify equivalent search nodes.
+    ///
+    /// The player's exact position is ignored under [`Strategy::Quick`] and
+    /// [`Strategy::PushOptimal`], where moving the player is free.
+    pub(crate) fn hash(&self, state: &State) -> u64 {
         match self.strategy {
-            Strategy::Quick | Strategy::PushOptimal => {
-                let mut canonicalized_state = state.clone();
-                let player_reachable_area =
-                    compute_reachable_area(canonicalized_state.player_position, |position| {
-                        !(self.map[position].intersects(Tiles::Wall)
-                            || canonicalized_state.box_positions.contains(&position))
-                    });
-                canonicalized_state.player_position =
-                    compute_area_anchor(&player_reachable_area).unwrap();
-                canonicalized_state.hash(&mut hasher);
-            }
-            Strategy::MoveOptimal => state.hash(&mut hasher),
+            Strategy::Quick | Strategy::PushOptimal => self.canonicalized_hash(state),
+            Strategy::MoveOptimal => hash_state(state),
         }
-        hasher.finish()
+    }
+
+    /// Returns the hash of `state` after moving the player to the anchor of
+    /// its reachable area.
+    fn canonicalized_hash(&self, state: &State) -> u64 {
+        let mut canonicalized_state = state.clone();
+        let player_reachable_area =
+            compute_reachable_area(canonicalized_state.player_position, |position| {
+                !(self.map[position].intersects(Tiles::Wall)
+                    || canonicalized_state.box_positions.contains(&position))
+            });
+        canonicalized_state.player_position = compute_area_anchor(&player_reachable_area).unwrap();
+        hash_state(&canonicalized_state)
     }
 
     /// Computes and returns the minimum number of pushes to push the box to
@@ -236,4 +240,11 @@ impl Context {
         }
         tunnels
     }
+}
+
+/// Returns the hash of `state`.
+fn hash_state(state: &State) -> u64 {
+    let mut hasher = FxHasher::default();
+    state.hash(&mut hasher);
+    hasher.finish()
 }
