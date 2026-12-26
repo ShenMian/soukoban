@@ -629,7 +629,7 @@ impl FromStr for Map {
                     }
                     '@' => {
                         if player_position.is_some() {
-                            return Err(ParseMapError::MultiplePlayers);
+                            return Err(ParseMapError::MultiplePlayers(position));
                         }
                         player_position = Some(position);
                         Tiles::Player
@@ -641,7 +641,7 @@ impl FromStr for Map {
                     }
                     '+' => {
                         if player_position.is_some() {
-                            return Err(ParseMapError::MultiplePlayers);
+                            return Err(ParseMapError::MultiplePlayers(position));
                         }
                         player_position = Some(position);
                         instance.goal_positions.insert(position);

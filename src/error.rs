@@ -2,6 +2,8 @@
 
 use thiserror::Error;
 
+use crate::point::Point;
+
 /// An error which can be returned when parsing a level.
 #[derive(Error, Clone, Eq, PartialEq, Debug)]
 pub enum ParseLevelError {
@@ -26,8 +28,11 @@ pub enum ParseMapError {
     #[error("no player")]
     MissingPlayer,
     /// There are multiple players. There should be exactly one player.
-    #[error("more than one player")]
-    MultiplePlayers,
+    #[error("more than one player: second player at {0:?}")]
+    MultiplePlayers(
+        /// The position of the second player.
+        Point,
+    ),
     /// The number of boxes and goals do not match. They should be equal.
     #[error("mismatch between number of boxes ({box_count}) and goals ({goal_count})")]
     BoxGoalMismatch {

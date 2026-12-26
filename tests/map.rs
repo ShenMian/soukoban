@@ -53,11 +53,11 @@ fn from_str() {
     );
     assert_eq!(
         Map::from_str(MORE_THAN_ONE_PLAYER_MAP_1).unwrap_err(),
-        ParseMapError::MultiplePlayers
+        ParseMapError::MultiplePlayers(Point::new(2, 1))
     );
     assert_eq!(
         Map::from_str(MORE_THAN_ONE_PLAYER_MAP_2).unwrap_err(),
-        ParseMapError::MultiplePlayers
+        ParseMapError::MultiplePlayers(Point::new(4, 1))
     );
     assert_eq!(
         Map::from_str(MISMATCH_BETWEEN_BOXS_AND_GOALS_MAP).unwrap_err(),
