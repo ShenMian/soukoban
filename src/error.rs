@@ -29,8 +29,13 @@ pub enum ParseMapError {
     #[error("more than one player")]
     MultiplePlayers,
     /// The number of boxes and goals do not match. They should be equal.
-    #[error("mismatch between number of boxes and goals")]
-    BoxGoalMismatch,
+    #[error("mismatch between number of boxes ({box_count}) and goals ({goal_count})")]
+    BoxGoalMismatch {
+        /// The number of boxes.
+        box_count: usize,
+        /// The number of goals.
+        goal_count: usize,
+    },
     /// At least one box and one goal are required.
     #[error("no box or goal")]
     MissingBoxOrGoal,

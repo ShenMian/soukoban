@@ -61,7 +61,10 @@ fn from_str() {
     );
     assert_eq!(
         Map::from_str(MISMATCH_BETWEEN_BOXS_AND_GOALS_MAP).unwrap_err(),
-        ParseMapError::BoxGoalMismatch
+        ParseMapError::BoxGoalMismatch {
+            box_count: 2,
+            goal_count: 1,
+        }
     );
     assert!(matches!(
         Map::from_str(INVALID_CHARACTER_MAP).unwrap_err(),

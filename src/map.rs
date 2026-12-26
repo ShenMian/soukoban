@@ -659,10 +659,15 @@ impl FromStr for Map {
                 };
             }
         }
-        if instance.state.box_positions.len() != instance.goal_positions.len() {
-            return Err(ParseMapError::BoxGoalMismatch);
+        let box_count = instance.state.box_positions.len();
+        let goal_count = instance.goal_positions.len();
+        if box_count != goal_count {
+            return Err(ParseMapError::BoxGoalMismatch {
+                box_count,
+                goal_count,
+            });
         }
-        if instance.state.box_positions.is_empty() {
+        if box_count == 0 {
             return Err(ParseMapError::MissingBoxOrGoal);
         }
         instance.state.player_position = player_position.ok_or(ParseMapError::MissingPlayer)?;
